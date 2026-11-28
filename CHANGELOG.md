@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.5] - 2026-11-28
+
+### 🚀 Features
+
+- Report pulled commits and sync outcomes
+- Show terminal icons for project types
+- Persist icon preferences and refresh skip reasons
+
+### 🐛 Bug Fixes
+
+- Match fetch URLs in partial clones
 ## [0.2.4] - 2026-11-27
 
 ### 🐛 Bug Fixes
