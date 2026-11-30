@@ -77,7 +77,13 @@ pub fn run(paths: &Paths, jobs: Option<usize>, install: bool, icons: IconStyle) 
                     match &result {
                         Ok(outcome) => outcome.show(&row, change),
                         Err(err) => {
-                            let error = ui::err_bad(err.summary());
+                            let summary = err.summary();
+                            let error = if row.is_live() && err.kind == ErrorKind::Sync {
+                                let message = console::strip_ansi_codes(&err.message);
+                                ui::err_bad(format!("{summary}: {}", sync_error_reason(&message)))
+                            } else {
+                                ui::err_bad(summary.to_string())
+                            };
                             let outcome = if change == CheckoutChange::Unchanged {
                                 error.to_string()
                             } else {
@@ -121,6 +127,31 @@ pub fn run(paths: &Paths, jobs: Option<usize>, install: bool, icons: IconStyle) 
     }
     eprintln!("\n{}", summary.render());
     Ok(failures.is_empty())
+}
+
+fn sync_error_reason(message: &str) -> &str {
+    let mut lines = message
+        .split(['\n', '\r'])
+        .map(str::trim)
+        .filter(|line| !line.is_empty());
+    let first = lines.next().unwrap_or_default();
+    let first = if first.starts_with("`git ") {
+        first
+            .split_once("` failed: ")
+            .map_or(first, |(_, reason)| reason)
+    } else {
+        first
+    };
+    // A custom pull's diagnostic can follow its exit status and progress output.
+    std::iter::once(first)
+        .chain(lines)
+        .rev()
+        .find_map(|line| {
+            let (label, reason) = line.split_once(": ")?;
+            (label.eq_ignore_ascii_case("error") || label.eq_ignore_ascii_case("fatal"))
+                .then_some(reason)
+        })
+        .unwrap_or(first)
 }
 
 fn print_failures(board: &Board, paths: &Paths, failures: &mut [(String, ToolError)]) {
@@ -487,12 +518,13 @@ fn run_sync_command(dir: &Path, cmd: &str) -> Result<()> {
         .output()
         .with_context(|| format!("running pull command `{cmd}`"))?;
     if !out.status.success() {
-        let text = format!(
-            "{}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        );
-        let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let lines: Vec<&str> = stdout
+            .lines()
+            .chain(stderr.lines())
+            .filter(|line| !line.trim().is_empty())
+            .collect();
         let tail = lines[lines.len().saturating_sub(5)..].join("\n");
         let tail = if tail.is_empty() {
             String::new()
@@ -530,7 +562,7 @@ fn verify_after_pull(
         );
     }
     if repo.dirty {
-        bail!("{} has uncommitted changes after sync", dir.display());
+        bail!("uncommitted changes after sync in {}", dir.display());
     }
     Ok(head)
 }
@@ -602,4 +634,30 @@ fn tail_lines(path: &Path, n: usize) -> Vec<String> {
 
 pub fn short(sha: &str) -> &str {
     &sha[..sha.len().min(7)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sync_error_reason;
+
+    #[test]
+    fn sync_error_reason_prefers_the_diagnostic_over_command_context() {
+        let message = "pull command `st rs` exited with code 1\nChecking branches\n\
+                       Error: Working tree is dirty. Commit or stash your changes.\nAborting";
+        assert_eq!(
+            sync_error_reason(message),
+            "Working tree is dirty. Commit or stash your changes."
+        );
+
+        let message = "`git merge --ff-only --quiet sha` failed: error: \
+                       The following untracked working tree files would be overwritten by merge:\n\
+                       \tlocal.txt\nAborting";
+        assert_eq!(
+            sync_error_reason(message),
+            "The following untracked working tree files would be overwritten by merge:"
+        );
+
+        let message = "repo is on feature after sync, expected main";
+        assert_eq!(sync_error_reason(message), message);
+    }
 }
