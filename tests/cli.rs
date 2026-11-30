@@ -118,11 +118,11 @@ impl World {
     }
 
     fn run_env(&self, cwd: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_tsync"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_tup"));
         isolate_git(&mut cmd)
             .args(args)
             .current_dir(cwd)
-            .env("TOOLSYNC_HOME", self.home())
+            .env("TUP_HOME", self.home())
             .env("INSTALL_COUNTER", self.counter())
             .env_remove("FAIL_INSTALL");
         for (k, v) in env {
@@ -618,7 +618,7 @@ fn entry_without_path_asks_to_re_add() {
     fs::write(w.home().join("tools.toml"), list).unwrap();
 
     let out = w.fails(&["sync"]);
-    assert!(out.contains("run `tsync add` inside it"), "{out}");
+    assert!(out.contains("run `tup add` inside it"), "{out}");
 }
 
 #[test]
@@ -704,7 +704,7 @@ fn hand_removed_entry_shows_in_status_until_cleaned_up() {
     fs::write(w.home().join("tools.toml"), "").unwrap();
     let status = w.ok(w.tmp.path(), &["status"]);
     assert!(status.contains("not in tool list"), "{status}");
-    assert!(status.contains("tsync remove my-tool"), "{status}");
+    assert!(status.contains("tup remove my-tool"), "{status}");
 
     w.ok(w.tmp.path(), &["remove", "my-tool"]);
     assert!(dev.exists());

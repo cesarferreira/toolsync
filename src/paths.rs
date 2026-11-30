@@ -3,9 +3,13 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use crate::ui;
+pub fn home_override() -> Option<PathBuf> {
+    std::env::var_os("TUP_HOME")
+        .or_else(|| std::env::var_os("TOOLSYNC_HOME"))
+        .map(PathBuf::from)
+}
 
-/// Machine-local locations. `TOOLSYNC_HOME` puts everything under one directory.
+/// Machine-local locations. `TUP_HOME` puts everything under one directory.
 pub struct Paths {
     root: PathBuf,
     tools_file: PathBuf,
@@ -13,35 +17,25 @@ pub struct Paths {
 
 impl Paths {
     pub fn resolve() -> Result<Self> {
-        if let Some(home) = std::env::var_os("TOOLSYNC_HOME") {
-            let root = PathBuf::from(home);
+        if let Some(root) = home_override() {
             let tools_file = root.join("tools.toml");
             return Ok(Self { root, tools_file });
         }
-        let config = xdg_dir("XDG_CONFIG_HOME", ".config", dirs::config_dir)?.join("toolsync");
-        let root = xdg_dir("XDG_DATA_HOME", ".local/share", dirs::data_local_dir)?.join("toolsync");
+        let config = xdg_dir("XDG_CONFIG_HOME", ".config", dirs::config_dir)?;
+        let data = xdg_dir("XDG_DATA_HOME", ".local/share", dirs::data_local_dir)?;
         let paths = Self {
-            root,
-            tools_file: config.join("tools.toml"),
+            root: data.join("tup"),
+            tools_file: config.join("tup/tools.toml"),
         };
 
-        // Earlier versions used the platform directories, which on macOS is
-        // ~/Library/Application Support. Move those files once.
+        let old_config = config.join("toolsync");
+        let old_data = data.join("toolsync");
+        migrate(&old_config, &old_data, &paths)?;
+        // Older macOS versions kept both kinds of files in Application Support.
         if let Some(legacy) = dirs::config_dir().map(|d| d.join("toolsync"))
-            && legacy != config
-            && legacy != paths.root
-            && legacy.exists()
-            && migrate(&legacy, &paths)?
+            && legacy != old_config
         {
-            eprintln!(
-                "{}",
-                ui::err_dim(format!(
-                    "Moved toolsync files from {} to {} and {}",
-                    legacy.display(),
-                    config.display(),
-                    paths.root.display()
-                ))
-            );
+            migrate(&legacy, &legacy, &paths)?;
         }
         Ok(paths)
     }
@@ -92,29 +86,22 @@ fn xdg_dir(var: &str, fallback: &str, platform: fn() -> Option<PathBuf>) -> Resu
         .join(fallback))
 }
 
-/// Move the tool list, state, and logs out of `legacy` unless the new
-/// locations are already in use. Returns whether anything moved.
-fn migrate(legacy: &Path, paths: &Paths) -> Result<bool> {
-    if paths.tools_file.exists() || paths.state_file().exists() {
-        return Ok(false);
-    }
+/// Move known files independently so a partially completed migration can resume.
+fn migrate(config: &Path, data: &Path, paths: &Paths) -> Result<()> {
     let moves = [
-        (legacy.join("tools.toml"), paths.tools_file.clone()),
-        (legacy.join("state.toml"), paths.state_file()),
-        (legacy.join("logs"), paths.logs_dir()),
+        (config.join("tools.toml"), paths.tools_file.clone()),
+        (config.join("settings.toml"), paths.settings_file()),
+        (data.join("state.toml"), paths.state_file()),
+        (data.join("logs"), paths.logs_dir()),
     ];
-    let mut moved = false;
     for (from, to) in moves {
-        if from.exists() {
+        if from.exists() && !to.exists() {
             move_path(&from, &to)?;
-            moved = true;
         }
     }
-    // The lock file is recreated on demand. Remove the old directory only if
-    // nothing else is left in it.
-    let _ = fs::remove_file(legacy.join("sync.lock"));
-    let _ = fs::remove_dir(legacy);
-    Ok(moved)
+    let _ = fs::remove_dir(config);
+    let _ = fs::remove_dir(data);
+    Ok(())
 }
 
 fn move_path(from: &Path, to: &Path) -> Result<()> {
@@ -146,8 +133,8 @@ mod tests {
 
     fn paths_in(dir: &Path) -> Paths {
         Paths {
-            root: dir.join("share/toolsync"),
-            tools_file: dir.join("config/toolsync/tools.toml"),
+            root: dir.join("share/tup"),
+            tools_file: dir.join("config/tup/tools.toml"),
         }
     }
 
@@ -159,17 +146,16 @@ mod tests {
         fs::write(legacy.join("tools.toml"), "[tools]\n").unwrap();
         fs::write(legacy.join("state.toml"), "state").unwrap();
         fs::write(legacy.join("logs/x-install.log"), "log").unwrap();
-        fs::write(legacy.join("sync.lock"), "").unwrap();
         let paths = paths_in(tmp.path());
 
-        assert!(migrate(&legacy, &paths).unwrap());
+        migrate(&legacy, &legacy, &paths).unwrap();
         assert_eq!(fs::read_to_string(paths.tools_file()).unwrap(), "[tools]\n");
         assert_eq!(fs::read_to_string(paths.state_file()).unwrap(), "state");
         assert_eq!(fs::read_to_string(paths.install_log("x")).unwrap(), "log");
         assert!(!legacy.exists());
 
         // A second run finds nothing to do.
-        assert!(!migrate(&legacy, &paths).unwrap());
+        migrate(&legacy, &legacy, &paths).unwrap();
     }
 
     #[test]
@@ -182,7 +168,7 @@ mod tests {
         fs::create_dir_all(paths.tools_file().parent().unwrap()).unwrap();
         fs::write(paths.tools_file(), "new").unwrap();
 
-        assert!(!migrate(&legacy, &paths).unwrap());
+        migrate(&legacy, &legacy, &paths).unwrap();
         assert_eq!(fs::read_to_string(paths.tools_file()).unwrap(), "new");
         assert!(legacy.join("tools.toml").exists());
     }
@@ -195,7 +181,7 @@ mod tests {
         fs::write(legacy.join("tools.toml"), "t").unwrap();
         let paths = paths_in(tmp.path());
 
-        assert!(migrate(&legacy, &paths).unwrap());
+        migrate(&legacy, &legacy, &paths).unwrap();
         assert!(paths.tools_file().exists());
         assert!(legacy.join("repos/x").exists());
     }

@@ -1,12 +1,11 @@
 <div align="center">
-  <h1>toolsync</h1>
+  <h1>tup</h1>
   <p>
     Keep personal Rust tools synced across machines
   </p>
 
   <p>
-    <a href="https://github.com/cesarferreira/toolsync/actions/workflows/rust-tests.yml"><img alt="CI" src="https://github.com/cesarferreira/toolsync/actions/workflows/rust-tests.yml/badge.svg"></a>
-    <a href="https://crates.io/crates/toolsync"><img alt="Crates.io" src="https://img.shields.io/crates/v/toolsync"></a>
+    <a href="https://github.com/cesarferreira/tup/actions/workflows/rust-tests.yml"><img alt="CI" src="https://github.com/cesarferreira/tup/actions/workflows/rust-tests.yml/badge.svg"></a>
     <img alt="Rust" src="https://img.shields.io/badge/rust-1.100%2B-orange?logo=rust">
     <img alt="Git" src="https://img.shields.io/badge/git-in--place%20sync-F05032?logo=git&logoColor=white">
     <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
@@ -16,35 +15,29 @@
 ## Install
 
 ```bash
-cargo install toolsync   # installs the `tsync` binary
-tsync --help
-```
-
-Or the latest `main`:
-
-```bash
-cargo install --git https://github.com/cesarferreira/toolsync
+cargo install --git https://github.com/cesarferreira/tup
+tup --help
 ```
 
 ## Quick start
 
-Register a tool from anywhere inside its repo, on any branch. tsync remembers that repo and syncs it in place. It never clones anything.
+Register a tool from anywhere inside its repo, on any branch. tup remembers that repo and syncs it in place. It never clones anything.
 
 ```bash
-tsync add       # asks how to pull and install; Enter accepts the default
-tsync add -y    # accept the defaults without asking
+tup add       # asks how to pull and install; Enter accepts the default
+tup add -y    # accept the defaults without asking
 ```
 
 ```text
-✔ How should toolsync pull my-tool? · Built-in git fast-forward
-✔ How should toolsync install my-tool? · Run `make install-release`
+✔ How should tup pull my-tool? · Built-in git fast-forward
+✔ How should tup install my-tool? · Run `make install-release`
 Added my-tool (syncs main in place)
 ```
 
 Then pull and install everything you registered:
 
 ```bash
-tsync
+tup
 ```
 
 ```text
@@ -65,8 +58,8 @@ Interactive `sync` and `status` show project icons based on files in each regist
 Stop tracking a tool:
 
 ```bash
-tsync remove            # from inside the repo
-tsync remove my-tool    # or by name
+tup remove            # from inside the repo
+tup remove my-tool    # or by name
 ```
 
 `remove` only forgets the tool. It never touches the repo and never uninstalls binaries.
@@ -74,19 +67,19 @@ tsync remove my-tool    # or by name
 ## Options
 
 ```bash
-tsync                    # sync: pull every tool, install what changed (same as `tsync sync`)
-tsync -j 2               # at most 2 tools at a time
-tsync --pull             # only pull; skip installs this run
-tsync --icons nerd       # use Nerd Font project icons
-tsync --feature icons off # hide project icons on future runs
-tsync --feature icons on  # show project icons on future runs
-tsync status             # check every remote in parallel, then show each tool's state
-tsync status --offline   # last known state, no network
-tsync config             # where the tool list and data live
-tsync config --path      # only the tool list path
+tup                    # sync: pull every tool, install what changed (same as `tup sync`)
+tup -j 2               # at most 2 tools at a time
+tup --pull             # only pull; skip installs this run
+tup --icons nerd       # use Nerd Font project icons
+tup --feature icons off # hide project icons on future runs
+tup --feature icons on  # show project icons on future runs
+tup status             # check every remote in parallel, then show each tool's state
+tup status --offline   # last known state, no network
+tup config             # where the tool list and data live
+tup config --path      # only the tool list path
 ```
 
-`tsync add` flags. Each one skips the matching question:
+`tup add` flags. Each one skips the matching question:
 
 | Flag | Effect |
 |---|---|
@@ -114,35 +107,35 @@ pull = "stax rs"                   # absent = built-in git fast-forward
 
 | What | Linux and macOS |
 |---|---|
-| Tool list | `~/.config/toolsync/tools.toml` (or `$XDG_CONFIG_HOME/toolsync/`) |
-| Settings | `~/.config/toolsync/settings.toml` (or `$XDG_CONFIG_HOME/toolsync/`) |
-| State, logs | `~/.local/share/toolsync/` (or `$XDG_DATA_HOME/toolsync/`) |
+| Tool list | `~/.config/tup/tools.toml` (or `$XDG_CONFIG_HOME/tup/`) |
+| Settings | `~/.config/tup/settings.toml` (or `$XDG_CONFIG_HOME/tup/`) |
+| State, logs | `~/.local/share/tup/` (or `$XDG_DATA_HOME/tup/`) |
 
-Project icons are on by default. To hide them for both `sync` and `status`, run `tsync --feature icons off` or set `icons = false` in `settings.toml`. An explicit `--icons` flag takes precedence for that run.
+Project icons are on by default. To hide them for both `sync` and `status`, run `tup --feature icons off` or set `icons = false` in `settings.toml`. An explicit `--icons` flag takes precedence for that run.
 
-Earlier versions kept everything in `~/Library/Application Support/toolsync/` on macOS. tsync moves those files to the new locations the first time it runs.
+On first run, `tup` moves existing tool lists, settings, state, and logs from the old `toolsync` directories, including `~/Library/Application Support/toolsync/` on macOS. It keeps any files already present at the new locations. The old `TOOLSYNC_HOME` override still works when `TUP_HOME` is unset.
 
 ```bash
-tsync config                         # print these paths for this machine
-$EDITOR "$(tsync config --path)"     # edit the tool list
-TOOLSYNC_HOME=~/tsync tsync          # keep everything, including tools.toml, in one directory
+tup config                         # print these paths for this machine
+$EDITOR "$(tup config --path)"     # edit the tool list
+TUP_HOME=~/tup tup                  # keep everything, including tools.toml, in one directory
 ```
 
 ## How sync works
 
-- **In place.** Sync pulls and builds in the repo you registered. If you move a repo, run `tsync add` in its new location.
+- **In place.** Sync pulls and builds in the repo you registered. If you move a repo, run `tup add` in its new location.
 - **Only a clean `main`.** A repo on another branch, with uncommitted changes to tracked files, or with unpushed commits on `main` is **skipped** (●) and left exactly as it is. Untracked files don't block a sync. A `main` that has diverged from the remote is an error.
 - **Built-in pull.** Fetches `main` from the remote whose URL matches the entry, then fast-forwards. It never merges, rebases, or switches branches.
 - **Verified.** After any pull, the repo must be clean, on `main`, and at the latest remote commit. Otherwise it's a sync error and the install doesn't run. A zero exit code isn't enough.
 - **Installs.** The install command runs when the pulled commit differs from the last successful install. A failed install keeps the previous SHA, and the next run retries it. Output goes to a log in the data directory.
-- **Pull without installing.** `tsync --pull` runs no installs. `status` then shows `install pending`, and the next plain `tsync` installs it.
+- **Pull without installing.** `tup --pull` runs no installs. `status` then shows `install pending`, and the next plain `tup` installs it.
 - **Parallel.** All tools sync at once by default. Use `-j N` to keep several `cargo install` builds from competing for CPU.
 - **Failures.** One failing tool doesn't stop the others. Sync exits nonzero with a summary if anything failed. Skips aren't failures.
 - **Locking.** Only one sync runs at a time on a machine.
 
 ## Status
 
-`tsync status` reads remote `main` for every tool at once, so you see what there is to pull without pulling it:
+`tup status` reads remote `main` for every tool at once, so you see what there is to pull without pulling it:
 
 ```text
 Checking 3 tool(s)
@@ -168,10 +161,10 @@ Status shows the current checkout reason if a branch or tracked changes would ca
 Each tool can have its own commands. They run with `sh -c` inside the tool's repo:
 
 ```bash
-tsync add --install "cargo install --path ."   # custom install command
-tsync add --pull "stax rs"                     # custom pull command
-tsync add --pull ""                            # back to the built-in git fast-forward
-tsync add --pull-only                          # stop installing
+tup add --install "cargo install --path ."   # custom install command
+tup add --pull "stax rs"                     # custom pull command
+tup add --pull ""                            # back to the built-in git fast-forward
+tup add --pull-only                          # stop installing
 ```
 
 > [!NOTE]
@@ -179,23 +172,23 @@ tsync add --pull-only                          # stop installing
 
 ## Run on a timer
 
-`tsync sync` is safe to run on a schedule. The timer environment must have `git`, `cargo`, `make`, and any custom commands on `PATH`.
+`tup sync` is safe to run on a schedule. The timer environment must have `git`, `cargo`, `make`, and any custom commands on `PATH`.
 
 **Linux (systemd user timer)**
 
 ```ini
-# ~/.config/systemd/user/toolsync.service
+# ~/.config/systemd/user/tup.service
 [Unit]
 Description=Sync personal Rust tools
 
 [Service]
 Type=oneshot
 Environment=PATH=%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.cargo/bin/tsync sync
+ExecStart=%h/.cargo/bin/tup sync
 ```
 
 ```ini
-# ~/.config/systemd/user/toolsync.timer
+# ~/.config/systemd/user/tup.timer
 [Timer]
 OnCalendar=*:0/30
 Persistent=true
@@ -205,32 +198,32 @@ WantedBy=timers.target
 ```
 
 ```bash
-systemctl --user enable --now toolsync.timer
-journalctl --user -u toolsync.service   # logs
+systemctl --user enable --now tup.timer
+journalctl --user -u tup.service   # logs
 ```
 
 **macOS (launchd)**
 
 ```xml
-<!-- ~/Library/LaunchAgents/com.example.toolsync.plist -->
+<!-- ~/Library/LaunchAgents/com.example.tup.plist -->
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>com.example.toolsync</string>
+  <key>Label</key><string>com.example.tup</string>
   <key>ProgramArguments</key>
-  <array><string>/Users/you/.cargo/bin/tsync</string><string>sync</string></array>
+  <array><string>/Users/you/.cargo/bin/tup</string><string>sync</string></array>
   <key>EnvironmentVariables</key>
   <dict><key>PATH</key><string>/Users/you/.cargo/bin:/opt/homebrew/bin:/usr/bin:/bin</string></dict>
   <key>StartInterval</key><integer>1800</integer>
-  <key>StandardOutPath</key><string>/tmp/toolsync.log</string>
-  <key>StandardErrorPath</key><string>/tmp/toolsync.log</string>
+  <key>StandardOutPath</key><string>/tmp/tup.log</string>
+  <key>StandardErrorPath</key><string>/tmp/tup.log</string>
 </dict>
 </plist>
 ```
 
 ```bash
-launchctl load ~/Library/LaunchAgents/com.example.toolsync.plist
+launchctl load ~/Library/LaunchAgents/com.example.tup.plist
 ```
 
 ## Requirements
@@ -240,20 +233,20 @@ launchctl load ~/Library/LaunchAgents/com.example.toolsync.plist
 - `sh`, plus whatever your install commands use (`make`, `cargo`, ...)
 
 > [!NOTE]
-> Install commands run code from the repo, and custom commands run as you. tsync never escalates privileges. Only register repos you trust.
+> Install commands run code from the repo, and custom commands run as you. tup never escalates privileges. Only register repos you trust.
 
 ## Troubleshooting
 
 | Message | Fix |
 |---|---|
-| `no local repo recorded; run tsync add inside it` | The entry predates path tracking. Run `tsync add -y` inside the repo. |
-| `no Git repo at <path>` | The repo moved or was deleted. Run `tsync add` in its new location, or `tsync remove <name>`. |
-| `no remote in <path> points to <url>` | The repo's remote URL changed. Update `url` in `tools.toml`, or run `tsync remove <name>` and then `tsync add` inside the repo. |
+| `no local repo recorded; run tup add inside it` | The entry predates path tracking. Run `tup add -y` inside the repo. |
+| `no Git repo at <path>` | The repo moved or was deleted. Run `tup add` in its new location, or `tup remove <name>`. |
+| `no remote in <path> points to <url>` | The repo's remote URL changed. Update `url` in `tools.toml`, or run `tup remove <name>` and then `tup add` inside the repo. |
 | `skipped: on branch …` / `uncommitted changes` / `main has commits that aren't on origin` | Expected. Switch to a clean, pushed `main` and sync again. |
 | `local main has diverged from origin/main` | Reconcile `main` by hand (rebase or reset), then sync. |
 | `install failed; will retry` | Read the log path in the message, or the tail printed under it. The next sync retries. |
 | `couldn't refresh; showing last known` | The remote was unreachable. Check the network or SSH access. |
-| `another tsync sync is already running` | Wait for the other run, which may be a timer, to finish. |
+| `another tup sync is already running` | Wait for the other run, which may be a timer, to finish. |
 | A custom command works in your shell but not on a timer | Timers don't load shell aliases or functions. Use real binary names, such as `stax` instead of `st`. |
 
 ## License

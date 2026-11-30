@@ -22,7 +22,7 @@ pub fn run(paths: &Paths, offline: bool, icons: IconStyle) -> Result<()> {
     if names.is_empty() && !paths.state_file().exists() {
         println!(
             "No tools registered. Run {} inside a repo.",
-            ui::cmd("tsync add")
+            ui::cmd("tup add")
         );
         return Ok(());
     }
@@ -99,7 +99,7 @@ pub fn run(paths: &Paths, offline: bool, icons: IconStyle) -> Result<()> {
     if names.is_empty() {
         println!(
             "No tools registered. Run {} inside a repo.",
-            ui::cmd("tsync add")
+            ui::cmd("tup add")
         );
         return Ok(());
     }
@@ -138,7 +138,7 @@ pub fn run(paths: &Paths, offline: bool, icons: IconStyle) -> Result<()> {
             details.push(format!(
                 "{}: no longer in the tool list; run {} to forget it",
                 ui::name(name),
-                ui::cmd(format!("tsync remove {name}"))
+                ui::cmd(format!("tup remove {name}"))
             ));
         } else if let Some(err) = &st.error {
             // git's "couldn't reach" output runs over several lines; the first says enough.
@@ -166,7 +166,7 @@ pub fn run(paths: &Paths, offline: bool, icons: IconStyle) -> Result<()> {
             println!("{d}");
         }
         if tones.iter().any(|t| matches!(t, Tone::Warn)) {
-            println!("Run {} to pull and install.", ui::cmd("tsync"));
+            println!("Run {} to pull and install.", ui::cmd("tup"));
         }
         return Ok(());
     }
@@ -206,9 +206,9 @@ pub fn run(paths: &Paths, offline: bool, icons: IconStyle) -> Result<()> {
     }
     println!();
     let footer = if offline {
-        "CHECKED is when remote main was last read; run `tsync status` for a live result."
+        "CHECKED is when remote main was last read; run `tup status` for a live result."
     } else {
-        "CHECKED is when remote main was last read; run `tsync` to pull and install."
+        "CHECKED is when remote main was last read; run `tup` to pull and install."
     };
     println!("{}", ui::dim(footer));
     Ok(())

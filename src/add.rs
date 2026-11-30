@@ -40,7 +40,7 @@ pub fn run(paths: &Paths, remote: &str, name: Option<String>, changes: Changes) 
 
     match git::remote_main(Some(&root), remote)? {
         Some(_) => {}
-        None => bail!("remote `{remote}` ({url}) has no `main` branch; toolsync only tracks main"),
+        None => bail!("remote `{remote}` ({url}) has no `main` branch; tup only tracks main"),
     }
 
     let mut list = ToolList::load(paths)?;
@@ -123,7 +123,7 @@ pub fn run(paths: &Paths, remote: &str, name: Option<String>, changes: Changes) 
 
     list.tools.insert(name, tool);
     list.save(paths)?;
-    println!("Run {} to pull it now.", ui::cmd("tsync"));
+    println!("Run {} to pull it now.", ui::cmd("tup"));
     println!(
         "{}",
         ui::dim("Sync skips this repo while it is on another branch or has uncommitted changes.")
@@ -177,7 +177,7 @@ fn prompt_pull(
 ) -> Result<Option<String>> {
     let choices = ["Built-in git fast-forward", "Custom command"];
     let choice = Select::with_theme(theme)
-        .with_prompt(format!("How should toolsync pull {name}?"))
+        .with_prompt(format!("How should tup pull {name}?"))
         .items(choices)
         .default(usize::from(current.is_some()))
         .interact()?;
@@ -203,7 +203,7 @@ fn prompt_install(
         None => 2,
     };
     let choice = Select::with_theme(theme)
-        .with_prompt(format!("How should toolsync install {name}?"))
+        .with_prompt(format!("How should tup install {name}?"))
         .items(&choices)
         .default(default)
         .interact()?;

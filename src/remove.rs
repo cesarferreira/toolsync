@@ -45,7 +45,7 @@ pub fn run(paths: &Paths, name: Option<String>, remote: &str) -> Result<()> {
         println!(
             "{}",
             ui::dim(
-                "tsync does not uninstall binaries or touch the repo; the last installed build stays on PATH."
+                "tup does not uninstall binaries or touch the repo; the last installed build stays on PATH."
             )
         );
     }

@@ -87,7 +87,7 @@ mod tests {
 
     #[test]
     fn accepts_typical_names() {
-        for name in ["toolsync", "my-tool", "my_tool", "tool.rs", "Tool2"] {
+        for name in ["tup", "my-tool", "my_tool", "tool.rs", "Tool2"] {
             assert!(validate_name(name).is_ok(), "{name}");
         }
     }

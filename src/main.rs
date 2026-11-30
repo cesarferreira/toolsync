@@ -19,7 +19,7 @@ use crate::project::IconStyle;
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "tsync",
+    name = "tup",
     version,
     about = "Keep personal Rust tools synced across machines",
     args_conflicts_with_subcommands = true
@@ -106,7 +106,7 @@ enum Command {
     },
     /// Show where the tool list, settings, and local data live
     Config {
-        /// Print only the tool list path, e.g. `$EDITOR "$(tsync config --path)"`
+        /// Print only the tool list path, e.g. `$EDITOR "$(tup config --path)"`
         #[arg(long)]
         path: bool,
     },
@@ -177,8 +177,8 @@ fn main() -> Result<()> {
                         ui::dim(exists(&p))
                     );
                 }
-                if std::env::var_os("TOOLSYNC_HOME").is_some() {
-                    println!("{}", ui::dim("Set by TOOLSYNC_HOME."));
+                if paths::home_override().is_some() {
+                    println!("{}", ui::dim("Set by TUP_HOME or TOOLSYNC_HOME."));
                 }
             }
             Ok(())

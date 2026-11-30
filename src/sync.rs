@@ -27,7 +27,7 @@ pub fn run(paths: &Paths, jobs: Option<usize>, install: bool, icons: IconStyle) 
     if list.tools.is_empty() {
         println!(
             "No tools registered. Run {} inside a repo.",
-            ui::cmd("tsync add")
+            ui::cmd("tup add")
         );
         return Ok(true);
     }
@@ -352,7 +352,7 @@ pub fn acquire_lock(paths: &Paths) -> Result<SyncLock> {
     match file.try_lock() {
         Ok(()) => Ok(SyncLock(file)),
         Err(fs::TryLockError::WouldBlock) => {
-            bail!("another `tsync sync` is already running on this machine")
+            bail!("another `tup sync` is already running on this machine")
         }
         Err(fs::TryLockError::Error(err)) => Err(err).context("locking sync.lock"),
     }
@@ -381,7 +381,7 @@ fn sync_tool(
 
     let Some(dir) = tool.path.as_deref() else {
         return Err(sync(
-            "no local repo recorded; run `tsync add` inside it".into(),
+            "no local repo recorded; run `tup add` inside it".into(),
         ));
     };
     row.stage("checking local repo");
@@ -457,7 +457,7 @@ fn sync_tool(
 fn local_remote(dir: &Path, url: &str) -> Result<String> {
     if !dir.join(".git").exists() {
         bail!(
-            "no Git repo at {}; run `tsync add` from its new location",
+            "no Git repo at {}; run `tup add` from its new location",
             dir.display()
         );
     }

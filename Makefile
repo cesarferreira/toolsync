@@ -52,8 +52,8 @@ run:
 
 # Quick demo
 demo: install
-	@echo "=== tsync demo ==="
-	tsync --help
+	@echo "=== tup demo ==="
+	tup --help
 
 # Bump version, regenerate CHANGELOG.md, tag, publish, and push (requires cargo-release + git-cliff)
 release:

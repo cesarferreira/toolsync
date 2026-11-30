@@ -1,15 +1,15 @@
 [package]
-name = "toolsync"
+name = "tup"
 version = "0.2.5"
 edition = "2024"
 rust-version = "1.100"
 description = "Keep personal Rust tools synced across machines"
 license = "MIT"
 authors = ["Cesar Ferreira"]
-repository = "https://github.com/cesarferreira/toolsync"
+repository = "https://github.com/cesarferreira/tup"
 
 [[bin]]
-name = "tsync"
+name = "tup"
 path = "src/main.rs"
 
 [dependencies]
