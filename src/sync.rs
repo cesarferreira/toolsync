@@ -370,6 +370,32 @@ fn sync_tool(
     let refresh = |msg: String| ToolError::new(ErrorKind::Refresh, msg);
     let sync = |msg: String| ToolError::new(ErrorKind::Sync, msg);
 
+    let Some(dir) = tool.path.as_deref() else {
+        return Err(sync(
+            "no local repo recorded; run `tup add` inside it".into(),
+        ));
+    };
+    row.stage("checking local repo");
+    if !dir.join(".git").exists() {
+        return Err(sync(format!(
+            "no Git repo at {}; run `tup add` from its new location",
+            dir.display()
+        )));
+    }
+    let repo = git::repo_state(dir).map_err(|e| sync(format!("{e:#}")))?;
+    if let Some(reason) = skip_reason(&repo) {
+        return Ok(Outcome::Skipped(reason));
+    }
+    let remote = git::remote_for_url(dir, &tool.url)
+        .map_err(|e| sync(format!("{e:#}")))?
+        .ok_or_else(|| {
+            sync(format!(
+                "no remote in {} points to {}",
+                dir.display(),
+                tool.url
+            ))
+        })?;
+
     row.stage("checking remote main");
     let mut desired = match git::remote_main(None, &tool.url) {
         Ok(Some(sha)) => sha,
@@ -379,20 +405,7 @@ fn sync_tool(
     entry.remote_main = Some(desired.clone());
     entry.remote_checked_at = Some(now());
 
-    let Some(dir) = tool.path.as_deref() else {
-        return Err(sync(
-            "no local repo recorded; run `tup add` inside it".into(),
-        ));
-    };
-    row.stage("checking local repo");
-    let remote = local_remote(dir, &tool.url).map_err(|e| sync(format!("{e:#}")))?;
-    let repo = git::repo_state(dir).map_err(|e| sync(format!("{e:#}")))?;
-    if let Some(reason) = skip_reason(&repo) {
-        return Ok(Outcome::Skipped(reason));
-    }
-
-    // Remote main was just read; if the repo already has it, there is nothing to
-    // pull. The repo is then on a clean main at `desired`, so it needs no second check.
+    // If local main already matches the remote, there is nothing to pull.
     let head = match tool.pull.as_deref() {
         _ if repo.head.as_deref() == Some(desired.as_str()) => desired.clone(),
         None => {
@@ -451,18 +464,6 @@ fn sync_tool(
     entry.installed = Some(head.clone());
     entry.installed_at = Some(now());
     Ok(Outcome::Installed(head))
-}
-
-/// The remote in the local repo that points at the tool's URL.
-fn local_remote(dir: &Path, url: &str) -> Result<String> {
-    if !dir.join(".git").exists() {
-        bail!(
-            "no Git repo at {}; run `tup add` from its new location",
-            dir.display()
-        );
-    }
-    git::remote_for_url(dir, url)?
-        .with_context(|| format!("no remote in {} points to {url}", dir.display()))
 }
 
 /// Sync only touches a repo that is on `main` with no uncommitted changes.

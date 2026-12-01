@@ -469,7 +469,11 @@ fn repo_on_another_branch_is_skipped_untouched() {
     let before = w.head(&dev);
     w.push_commit(&dev, "v2");
 
+    let remotes = w.path("remotes");
+    let offline = w.path("remotes-offline");
+    fs::rename(&remotes, &offline).unwrap();
     let out = w.sync();
+    fs::rename(&offline, &remotes).unwrap();
     assert!(out.contains("my-tool skipped: on branch feature"), "{out}");
     assert_eq!(git(&dev, &["branch", "--show-current"]), "feature");
     assert_eq!(w.head(&dev), before);
@@ -982,6 +986,6 @@ fn up_to_date_sync_runs_few_git_processes() {
     assert!(out.status.success(), "{}", text(&out));
     assert!(text(&out).contains("up to date"), "{}", text(&out));
     let calls = fs::read_to_string(&log).unwrap();
-    // ls-remote, remote -v, status.
+    // status, remote -v, ls-remote.
     assert_eq!(calls.lines().count(), 3, "git calls:\n{calls}");
 }
